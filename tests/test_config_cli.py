@@ -61,12 +61,12 @@ def test_cli_new_creates_project(tmp_path: Path) -> None:
     assert (tmp_path / "demo" / ".gitignore").exists()
 
 
-def test_cli_doctor_reports_pass_warn_fail(tmp_path: Path) -> None:
+def test_cli_doctor_reports_pass_warn_fail(tmp_path: Path, monkeypatch) -> None:
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
-        Path("pyproject.toml").write_text("[tool.pydesktop]\nentry = 'missing.py'\n")
+    monkeypatch.chdir(tmp_path)
+    Path("pyproject.toml").write_text("[tool.pydesktop]\nentry = 'missing.py'\n")
 
-        result = runner.invoke(cli, ["doctor"])
+    result = runner.invoke(cli, ["doctor"])
 
     assert result.exit_code == 0
     assert "FAIL" in result.output

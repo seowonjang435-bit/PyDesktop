@@ -20,8 +20,8 @@ cd PyDesktop
 python -m pip install -e .[dev]
 ```
 
-The package name on PyPI is not reserved by this repository yet; package-name availability
-must be checked before publishing.
+The `pydesktop` package name is already present on PyPI for another project. See
+`docs/naming-audit.md` before any public package release.
 
 ## 15-Line App
 
@@ -122,6 +122,7 @@ pydesktop run
 ## Documentation
 
 - `implementation_plan.md`: implementation plan and verification strategy.
+- `docs/naming-audit.md`: package and project name collision notes.
 - `CONTRIBUTING.md`: development setup and contribution process.
 - `CHANGELOG.md`: release notes.
 - `SECURITY.md`: vulnerability reporting.
