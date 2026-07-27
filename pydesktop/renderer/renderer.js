@@ -1,4 +1,5 @@
-const initialTree = __PYDESKTOP_TREE__;
+const initialTree = JSON.parse(atob("__PYDESKTOP_TREE__"));
+const debugMode = __PYDESKTOP_DEBUG__;
 const nodes = new Map();
 
 function toCssName(name) {
@@ -21,8 +22,18 @@ function applyStyle(element, style) {
 }
 
 function callPython(eventId, eventName, value) {
-  if (!window.pywebview || !window.pywebview.api) return;
+  if (!window.pywebview || !window.pywebview.api) {
+    showError("BridgeError", "Python bridge is not ready", "runtime", eventName);
+    return;
+  }
   window.pywebview.api.event(eventId, eventName, value);
+}
+
+function showError(errorType, message, component, eventName, trace) {
+  if (!debugMode && !message) return;
+  const overlay = document.getElementById("error-overlay");
+  overlay.hidden = false;
+  overlay.textContent = `${errorType}: ${message}\nComponent: ${component}\nEvent: ${eventName}${trace ? `\n\n${trace}` : ""}`;
 }
 
 function elementFor(node) {
@@ -56,6 +67,10 @@ function render(node) {
   updateProps(element, node.props || {});
   (node.children || []).forEach((child) => element.appendChild(render(child)));
   return element;
+}
+
+function unregisterTree(element) {
+  element.querySelectorAll("[data-node-id]").forEach((child) => nodes.delete(child.dataset.nodeId));
 }
 
 function updateProps(element, props) {
@@ -106,16 +121,47 @@ function updateProps(element, props) {
 window.PyDesktop = {
   applyPatch(patch) {
     if (patch.operation === "show_error") {
-      const overlay = document.getElementById("error-overlay");
-      overlay.hidden = false;
-      overlay.textContent = `${patch.props.error_type}: ${patch.props.message}\nComponent: ${patch.props.component}\nEvent: ${patch.props.event_name}\n\n${patch.props.traceback}`;
+      showError(
+        patch.props.error_type,
+        patch.props.message,
+        patch.props.component,
+        patch.props.event_name,
+        patch.props.traceback,
+      );
       return;
     }
     const element = nodes.get(patch.node_id);
-    if (!element) return;
-    if (patch.operation === "update_props") updateProps(element, patch.props);
-    if (patch.operation === "replace_node") {
-      element.replaceChildren(render(patch.props.tree));
+    if (!element) {
+      showError("PatchError", `Unknown node id: ${patch.node_id}`, patch.node_id, patch.operation);
+      return;
+    }
+    switch (patch.operation) {
+      case "update_props":
+        updateProps(element, patch.props);
+        break;
+      case "replace_node":
+        unregisterTree(element);
+        element.replaceChildren(render(patch.props.tree));
+        break;
+      case "append_child":
+        element.appendChild(render(patch.props.tree));
+        break;
+      case "insert_child":
+        element.insertBefore(render(patch.props.tree), element.children[patch.props.index] || null);
+        break;
+      case "remove_child": {
+        const child = nodes.get(patch.props.node_id);
+        if (!child || child.parentElement !== element) {
+          showError("PatchError", `Unknown child id: ${patch.props.node_id}`, patch.node_id, patch.operation);
+          return;
+        }
+        child.remove();
+        nodes.delete(patch.props.node_id);
+        break;
+      }
+      default:
+        showError("PatchError", `Unsupported operation: ${patch.operation}`, patch.node_id, patch.operation);
+        break;
     }
   },
 };

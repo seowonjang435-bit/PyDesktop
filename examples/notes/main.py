@@ -1,5 +1,5 @@
-from pathlib import Path
 import sqlite3
+from pathlib import Path
 
 from pydesktop import App, Window, state
 from pydesktop.ui import Button, Column, Dynamic, Input, Row, Text
@@ -9,7 +9,9 @@ DB = Path(__file__).with_name("notes.db")
 
 def connect() -> sqlite3.Connection:
     connection = sqlite3.connect(DB)
-    connection.execute("create table if not exists notes (id integer primary key, body text not null)")
+    connection.execute(
+        "create table if not exists notes (id integer primary key, body text not null)",
+    )
     return connection
 
 
@@ -63,7 +65,11 @@ def main() -> Window:
 
 def note_rows() -> Column:
     rows = [
-        Row(Text(body), Button("Delete", on_click=lambda note_id=note_id: delete_note(note_id)), gap=8)
+        Row(
+            Text(body),
+            Button("Delete", on_click=lambda note_id=note_id: delete_note(note_id)),
+            gap=8,
+        )
         for note_id, body in notes.value
     ]
     return Column(*rows, gap=8)

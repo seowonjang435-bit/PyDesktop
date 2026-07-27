@@ -6,7 +6,7 @@ from itertools import count
 
 from pydesktop.events import EventRegistry
 from pydesktop.protocol import Patch
-from pydesktop.state import tracking
+from pydesktop.state import Subscription, tracking
 from pydesktop.style import split_style
 from pydesktop.types import NodeLike, StyleValue
 
@@ -26,8 +26,12 @@ class Node:
     node_id: str = field(default_factory=next_node_id)
     _dynamic_props: dict[str, Callable[[], object]] = field(default_factory=dict)
     _patch_sink: Callable[[Patch], None] | None = None
+    _registry: EventRegistry | None = None
+    _subscriptions: dict[str, list[Subscription]] = field(default_factory=dict)
 
     def bind(self, registry: EventRegistry, patch_sink: Callable[[Patch], None]) -> None:
+        self.dispose()
+        self._registry = registry
         self._patch_sink = patch_sink
         for key, factory in self._dynamic_props.items():
             self.props[key] = self._evaluate_dynamic(key, factory)
@@ -36,6 +40,17 @@ class Node:
             self.props[event_name] = event_id
         for child in self.children:
             child.bind(registry, patch_sink)
+
+    def dispose(self) -> None:
+        for subscriptions in self._subscriptions.values():
+            for subscription in subscriptions:
+                subscription.unsubscribe()
+        self._subscriptions.clear()
+        for child in self.children:
+            child.dispose()
+        if self._registry is not None:
+            self._registry.unregister_node(self.node_id)
+        self._registry = None
 
     def event_handlers(self) -> Mapping[str, Callable[..., object]]:
         return {}
@@ -59,18 +74,30 @@ class Node:
             self.props[key] = value
             self._patch_sink(Patch("update_props", self.node_id, {key: value}))
 
-        with tracking(notify):
-            return factory()
+        for subscription in self._subscriptions.pop(key, []):
+            subscription.unsubscribe()
+        with tracking(notify) as subscriptions:
+            value = factory()
+        self._subscriptions[key] = subscriptions
+        return value
 
 
 def normalize_child(child: NodeLike) -> Node:
     if isinstance(child, Node):
         return child
-    return Node("text", {"value": child})
+    if isinstance(child, str):
+        return Node("text", {"value": child})
+    raise TypeError(f"Unsupported child type: {type(child).__name__}")
 
 
 def normalize_children(items: Iterable[NodeLike]) -> list[Node]:
-    return [normalize_child(item) for item in items]
+    children: list[Node] = []
+    for item in items:
+        if isinstance(item, list | tuple):
+            children.extend(normalize_children(item))
+        else:
+            children.append(normalize_child(item))
+    return children
 
 
 def make_style(values: Mapping[str, StyleValue]) -> dict[str, StyleValue]:

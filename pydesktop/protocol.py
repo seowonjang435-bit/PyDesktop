@@ -1,7 +1,14 @@
 from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
-PatchOperation: TypeAlias = Literal["update_props", "replace_node", "show_error"]
+PatchOperation: TypeAlias = Literal[
+    "update_props",
+    "replace_node",
+    "append_child",
+    "remove_child",
+    "insert_child",
+    "show_error",
+]
 
 
 @dataclass(frozen=True, slots=True)

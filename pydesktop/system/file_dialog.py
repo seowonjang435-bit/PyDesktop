@@ -1,5 +1,5 @@
-from pathlib import Path
 import tkinter as tk
+from pathlib import Path
 from tkinter import filedialog
 
 

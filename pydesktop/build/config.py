@@ -1,6 +1,14 @@
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-import tomllib
+
+
+@dataclass(frozen=True, slots=True)
+class BuildConfigError(Exception):
+    message: str
+
+    def __str__(self) -> str:
+        return self.message
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,7 +22,13 @@ class BuildConfig:
 
     @classmethod
     def from_project(cls, root: Path) -> "BuildConfig":
-        data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+        path = root / "pyproject.toml"
+        try:
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError as exc:
+            raise BuildConfigError(f"pyproject.toml not found: {path}") from exc
+        except tomllib.TOMLDecodeError as exc:
+            raise BuildConfigError(f"Invalid pyproject.toml: {exc}") from exc
         tool = data.get("tool", {})
         pydesktop = tool.get("pydesktop", {})
         entry = root / str(pydesktop.get("entry", "main.py"))
@@ -31,6 +45,10 @@ class BuildConfig:
 
     def validate(self) -> list[str]:
         errors: list[str] = []
+        if not self.name:
+            errors.append("app name must not be empty")
+        if self.width <= 0 or self.height <= 0:
+            errors.append("width and height must be positive")
         if not self.entry.exists():
             errors.append(f"entry file does not exist: {self.entry}")
         if self.icon is not None and not self.icon.exists():

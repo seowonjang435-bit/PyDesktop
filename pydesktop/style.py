@@ -37,6 +37,8 @@ def split_style(values: Mapping[str, StyleValue]) -> dict[str, StyleValue]:
     for key, value in values.items():
         if key not in STYLE_KEYS:
             raise StyleError(key=key)
+        if not isinstance(value, str | int | float | bool | None):
+            raise TypeError(f"Unsupported style value for {key}: {type(value).__name__}")
         if value is not None:
             style[key] = value
     return style

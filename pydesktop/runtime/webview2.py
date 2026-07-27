@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import base64
+import json
 from dataclasses import dataclass, field
 from importlib import resources
-import json
 from pathlib import Path
 
 from pydesktop.protocol import Patch
@@ -10,7 +11,7 @@ from pydesktop.window import Window
 
 
 @dataclass(slots=True)
-class WebView2Runtime:  # noqa: MUTABLE_OK
+class WebView2Runtime:
     debug: bool = True
     _window: object | None = None
     patches: list[Patch] = field(default_factory=list)
@@ -32,7 +33,11 @@ class WebView2Runtime:  # noqa: MUTABLE_OK
         self.patches.append(patch)
         if self._window is None:
             return
-        script = f"window.PyDesktop.applyPatch({json.dumps(patch.to_json())});"
+        try:
+            payload = json.dumps(patch.to_json())
+        except TypeError as exc:
+            raise TypeError(f"Patch contains non-serializable values: {patch}") from exc
+        script = f"window.PyDesktop.applyPatch({payload});"
         self._window.evaluate_js(script)
 
     def _html(self, window: Window) -> str:
@@ -40,10 +45,13 @@ class WebView2Runtime:  # noqa: MUTABLE_OK
         html = (renderer / "index.html").read_text(encoding="utf-8")
         css = (renderer / "renderer.css").read_text(encoding="utf-8")
         js = (renderer / "renderer.js").read_text(encoding="utf-8")
-        tree = json.dumps(window.to_tree())
+        tree = base64.b64encode(json.dumps(window.to_tree()).encode("utf-8")).decode("ascii")
         return html.replace("/*PYDESKTOP_CSS*/", css).replace(
             "/*PYDESKTOP_JS*/",
-            js.replace("__PYDESKTOP_TREE__", tree),
+            js.replace("__PYDESKTOP_TREE__", tree).replace(
+                "__PYDESKTOP_DEBUG__",
+                "true" if self.debug else "false",
+            ),
         )
 
 
