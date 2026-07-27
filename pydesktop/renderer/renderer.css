@@ -1,0 +1,64 @@
+:root {
+  color: #f7f7f2;
+  background: #171717;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.pd-column,
+.pd-row {
+  display: flex;
+}
+
+.pd-column {
+  flex-direction: column;
+}
+
+.pd-row {
+  flex-direction: row;
+}
+
+.pd-button {
+  border: 1px solid #6c8cff;
+  background: #335cff;
+  color: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.pd-input {
+  border: 1px solid #6e6e6e;
+  background: #242424;
+  color: #f7f7f2;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.pd-spacer {
+  flex: 1 1 auto;
+}
+
+#error-overlay {
+  position: fixed;
+  inset: 16px;
+  overflow: auto;
+  background: #260d11;
+  color: #ffdfe5;
+  border: 1px solid #ff8496;
+  border-radius: 8px;
+  padding: 16px;
+  white-space: pre-wrap;
+}

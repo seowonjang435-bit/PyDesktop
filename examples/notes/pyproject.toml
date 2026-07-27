@@ -1,0 +1,12 @@
+[project]
+name = "pydesktop-notes"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["pydesktop"]
+
+[tool.pydesktop]
+name = "Notes"
+version = "0.1.0"
+entry = "main.py"
+width = 700
+height = 500

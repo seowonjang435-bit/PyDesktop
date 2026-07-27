@@ -1,0 +1,12 @@
+[project]
+name = "pydesktop-counter"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["pydesktop"]
+
+[tool.pydesktop]
+name = "Counter"
+version = "0.1.0"
+entry = "main.py"
+width = 400
+height = 300

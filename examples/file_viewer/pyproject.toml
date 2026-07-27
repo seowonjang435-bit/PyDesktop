@@ -1,0 +1,12 @@
+[project]
+name = "pydesktop-file-viewer"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["pydesktop"]
+
+[tool.pydesktop]
+name = "File Viewer"
+version = "0.1.0"
+entry = "main.py"
+width = 800
+height = 600
