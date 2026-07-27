@@ -8,8 +8,19 @@ version = "0.1.0"
 description = "Write Python. Ship a desktop app."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "Apache-2.0"
 authors = [{ name = "PyDesktop contributors" }]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Win32 (MS Windows)",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: User Interfaces",
+]
 dependencies = [
   "anyio>=4.4",
   "pywebview>=5.0",
@@ -19,13 +30,24 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+dev = ["pytest>=8.2", "pytest-cov>=5.0"]
 test = ["pytest>=8.2"]
+
+[project.urls]
+Homepage = "https://github.com/seowonjang435-bit/PyDesktop"
+Repository = "https://github.com/seowonjang435-bit/PyDesktop"
+Issues = "https://github.com/seowonjang435-bit/PyDesktop/issues"
 
 [project.scripts]
 pydesktop = "pydesktop.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["pydesktop"]
+artifacts = [
+  "pydesktop/renderer/index.html",
+  "pydesktop/renderer/renderer.css",
+  "pydesktop/renderer/renderer.js",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -37,4 +59,3 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "C4", "SIM", "RUF"]
-

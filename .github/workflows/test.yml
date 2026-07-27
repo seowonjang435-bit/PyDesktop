@@ -1,0 +1,65 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    name: Core (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .[dev]
+
+      - name: Compile
+        run: python -m compileall -q pydesktop examples tests
+
+      - name: Test
+        run: python -m pytest -q
+
+  windows-build-smoke:
+    name: Windows build smoke
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .[dev]
+
+      - name: Build generated app
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP "pydesktop-smoke"
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          Push-Location $tmp
+          pydesktop new demo
+          Push-Location demo
+          pydesktop doctor
+          pydesktop build
+          if (-not (Test-Path "dist/Demo/Demo.exe")) {
+            throw "Expected dist/Demo/Demo.exe to exist"
+          }
+          Pop-Location
+          Pop-Location
